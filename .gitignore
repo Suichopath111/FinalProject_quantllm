@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+*.pyc
+data/
+预实验/
+
+/results/main.csv
+/results/主代码未确认.csv
+/archive/retired/
+/archive/legacy/预实验/

@@ -1,0 +1,57 @@
+<!doctype html><html lang=zh-CN><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>ETF 复制实验室</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eef3f4;color:#17364b;font:15px/1.65 "Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}header{background:#102f44;color:white}main,header div{max-width:1210px;margin:auto;padding:24px}header div{display:flex;justify-content:space-between;align-items:center}strong{font-size:22px}small,label,p{color:#344F63}header small{color:#acf1dc}nav{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:22px}button,select,input{font:inherit;padding:9px 13px;border:1px solid #92AABC;border-radius:6px;background:white;color:inherit;max-width:100%}button,select{cursor:pointer}button:hover{border-color:#008475}.active,.go{background:#006759;color:white}section,aside{background:white;border-radius:12px;padding:23px;margin-bottom:16px;border:1px solid #dde6ea;min-width:0}h1,h2,h3{margin:0 0 12px;line-height:1.4}h1{font-size:clamp(24px,3.2vw,40px)}h2{font-size:21px}.grid{display:grid;grid-template-columns:2fr 1fr;gap:16px}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:16px 0}.stats div{background:#eff7f5;padding:15px;border-radius:8px}b{display:block;font-size:24px;color:#006759}svg{width:100%;display:block}text{font:14px sans-serif;fill:#344F63}.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:12px 0}i{display:block;height:6px;background:#068a79;border-radius:6px;margin:5px 0 13px}em{float:right;font-style:normal}input{accent-color:#006759}input[type=range]{width:250px}footer{font-size:13px;color:#435D70} @media(max-width:800px){.grid{display:block}.stats{grid-template-columns:1fr 1fr}main,header div{padding:12px}section{padding:14px}header small{max-width:45%}}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #B54A00;outline-offset:3px}input::placeholder{color:#506578;opacity:1}</style><header><div><strong>ETF　/　复制实验室</strong><small id=mode></small></div></header><main><nav></nav><div id=app></div><footer>2020 — 2026　·　历史回测，金额与收益仅用于研究。汇总按建仓日等权，案例不代表全样本。现金收益按零计。</footer></main>
+<script>
+const D=__DATA__, keys=Object.keys(D.index), $=id=>document.getElementById(id), root=$('app'),fmt=x=>x.toFixed(2),pct=x=>fmt(x*100)+'%',names=['研究总览','基金复制','历史筛选','仓位实验','费用与风险']
+let key=keys.find(x=>x.startsWith('2026-04-30/000215'))||keys[0],k=10,cash=false,tab=0,ticket=0
+$('mode').textContent=(D.local?'本机全量查询':'离线代表案例')+'　/　'+keys.length.toLocaleString()+' 条基金日期记录'
+const stats=a=>'<div class=stats>'+a.map(([t,v])=>'<div><small>'+t+'</small><b>'+v+'</b></div>').join('')+'</div>'
+const colors=['#123968','#007865','#CA4900']
+function chart(series,labels,ticks,bars=false){
+ let all=series.flat(),lo=bars?0:Math.min(...all),hi=Math.max(...all),n=series[0].length,x=i=>60+610*(i+(bars?.5:0))/(n-(bars?0:1)),y=v=>216-172*(v-lo)/(hi-lo||1)
+ let s='<svg viewBox="0 0 700 255" role="img" aria-label="'+labels.join('、')+'">'
+ for(let i=0;i<=4;i++){let v=lo+(hi-lo)*i/4;s+='<path stroke="#d1dee6" d="M55 '+y(v)+'H682"/><text x="49" y="'+(y(v)+4)+'" text-anchor="end">'+v.toFixed(hi>5?1:2)+'</text>'}
+ series.forEach((a,j)=>{
+ let adjusted=j>0&&(labels[j]==='调整后'||(cash&&labels[j]==='样本内拟合'))
+ let c=bars?colors[1]:j===0?colors[0]:adjusted?colors[1]:colors[2]
+ let dash=bars||!j?'none':adjusted?'10 3 2 3':'6 4'
+ let start=50+j*210
+ s+='<path d="M'+start+' 16h36" stroke="'+c+'" stroke-width="3.2" stroke-dasharray="'+dash+'"/><text x="'+(start+43)+'" y="21" style="fill:'+c+';font-weight:bold">'+labels[j]+'</text>'
+ if(!bars)s+='<polyline fill="none" stroke="'+c+'" stroke-width="'+(j?2.6:3)+'" stroke-linejoin="round" stroke-dasharray="'+dash+'" points="'+a.map((v,i)=>x(i)+','+y(v)).join(' ')+'"/>'
+ a.forEach((v,i)=>{let tip='<title>'+labels[j]+' · '+(ticks[i]||i+1)+'　'+v.toFixed(4)+'</title>';s+=bars?'<rect x="'+(x(i)-210/n)+'" y="'+y(v)+'" width="'+420/n+'" height="'+(216-y(v))+'" fill="'+colors[1]+'">'+tip+'</rect>':'<circle cx="'+x(i)+'" cy="'+y(v)+'" r="4" fill="transparent">'+tip+'</circle>'
+ if(!j&&(n<=12||i%Math.ceil(n/5)==0||i===n-1)&&!(n>12&&i<n-1&&i>n*.89))s+='<text x="'+x(i)+'" y="239" text-anchor="middle">'+(ticks[i]||i+1)+'</text>'})})
+ return s+'</svg>'
+}
+function growth(a){let b=[1];for(let v of a)b.push(b.at(-1)*(1+v));return b}
+function render(t){
+ tab=t;ticket++
+ document.querySelector('nav').innerHTML=names.map((n,i)=>'<button class="'+(t===i?'active':'')+'" onclick="render('+i+')">'+n+'</button>').join('')
+ if(!t){root.innerHTML='<section><small>研究概览　 /　境内股票 ETF　·　半年期主方案</small><h1>过去跟得上，未来还跟得上吗？</h1>'+stats([['主动基金','2,888'],['建仓日期','26'],['半年记录','54,126'],['完整路径','48,457']])+'<div class=grid><div><h2>从历史误差看未来半年</h2>'+chart([D.bands[5]],['收益接近率（%）'],[],true)+'<small>建仓前拟合误差由低到高，每组约占一成。</small></div><aside><h2>先选券，再调仓位</h2><p>按目标选券，半年平均绝对差从 10.09 降至 7.29 个百分点。低权益灵活配置基金留出现金后，平均偏差再从 7.23 降至 3.11 个百分点。</p><button class=go onclick="render(3)">试一试仓位调整 →</button></aside></div></section>';return}
+ if(t===2||t===4){let fee=t===4;root.innerHTML='<section><h2>'+(fee?'交易费用与持有月份':'历史拟合误差十分组')+'</h2><label>'+(fee?'相对往返成本':'双向收益容忍度')+' <input id=slider type=range '+(fee?'min=0 max=50 step=5 value=15':'min=1 max=15 value=5')+'><output id=amount></output></label><div id=result></div></section>'+(fee?'<section><h2>保留高波动成分带来的跟踪误差改善</h2>'+chart([D.risk],['年化差值（百分点）'],[],true)+'<p>横轴为按时间排列的 26 个建仓期。按历史波动最高成分删除前后配对计算，与费用滑块独立。</p></section>':'')
+ $('slider').oninput=()=>{let v=$('slider').value,a=(fee?D.fees:D.bands)[v];$('amount').value=v+(fee?' bp':' 个百分点');$('result').innerHTML=chart([a],[fee?'费用覆盖且接近（%）':'接近率（%）'],[],true)+'<p>'+(fee?'横轴为持有月数。四个费率截面中，第 '+(a.indexOf(Math.max(...a))+1)+' 个月平均比例最高，为 '+fmt(Math.max(...a))+'%。':'横轴为历史误差从低到高。最低一成接近率 '+fmt(a[0])+'%，最高一成 '+fmt(a.at(-1))+'%。')+'</p>'};$('slider').oninput();return}
+ cash=t===3
+ root.innerHTML='<section><h2>'+names[t]+'</h2><div class=row><input id=q placeholder="基金代码或名称" aria-label="搜索基金"><select id=f aria-label="基金"></select><select id=d aria-label="决策日期"></select></div><div class=row>ETF 数量上限 <select id=k></select><label><input type=checkbox id=money> 按历史拟合留现金</label></div><small id=kind></small></section><div id=body></div>'
+ let funds=new Map(keys.map(x=>[x.slice(11),D.index[x][0]]))
+ function options(id,rows,v){let el=$(id);el.replaceChildren(...rows.map(([x,n])=>new Option(n,x)));if(rows.some(r=>r[0]==v))el.value=v}
+ function select(){let items=keys.filter(x=>x.endsWith('/'+$('f').value)).sort().reverse();options('d',items.map(x=>[x,x.slice(0,10)]),items.find(x=>x.startsWith(key.slice(0,10))));date()}
+ function date(){key=$('d').value;options('k',D.index[key][2].map(i=>[i,i]),k);update()}
+ function search(){let rows=[...funds].filter(r=>r.join('').toLowerCase().includes($('q').value.trim().toLowerCase())).map(([x,n])=>[x,x+' '+n]);options('f',rows,key.slice(11));if(rows.length)select();else{ticket++;$('body').textContent='没有匹配的基金，请更换关键词。';$('d').replaceChildren();$('k').replaceChildren();$('kind').textContent=''}}
+ $('money').checked=cash;$('q').oninput=search;$('f').onchange=select;$('d').onchange=date;$('k').onchange=$('money').onchange=update;search()
+}
+async function update(){
+ if(!$('d').value)return
+ let id=++ticket;k=+$('k').value;cash=$('money').checked
+ $('kind').textContent=D.index[key][1]+'　·　日期为决策日，仅列完整半年路径。'+(D.local?'':'各年四月末及 2026 年一月末，按类型选历史误差中位案例。')
+ $('body').textContent='正在读取历史路径…'
+ try{
+ let a=D.cases[key]||await (await fetch('/case/'+key)).json()
+ if(ticket!==id)return
+ let p=a.plans[k],r=cash?p.scale:1,b=p.b.map(v=>1+r*(v-1)),f=a.fund,net=(b.at(-1)-f.at(-1))*100-.15
+ let weights=p.w.map(([c,n,w])=>[n+' '+c,w*r]);if(r<1)weights.push(['现金',1-r])
+ $('body').innerHTML='<div class=grid><section><h2>半年持有路径</h2>'+chart(cash?[f,b,p.b]:[f,b],cash?['目标基金','调整后','全仓']:['目标基金','全仓 ETF'],a.dates.map(v=>v.slice(4,6)+'/'+v.slice(6)))+'<small>'+a.dates[0]+' — '+a.dates.at(-1)+'　收盘建仓归一为 1，曲线未扣外部成本。</small></section><aside><h2>建仓权重</h2><div id=weights></div></aside></div><section>'+stats([['目标半年收益',pct(f.at(-1)-1)],['组合费后收益',pct(b.at(-1)-1-.0015)],['费后差（点）',fmt(net)],['现金比例',pct(1-r)]])+'<small>外部往返费用差按 15 bp 计。每个数量上限独立估计仓位。</small><h2>建仓前 252 个有效日</h2>'+chart([growth(a.hist),growth(p.r.map(x=>x*r))],['目标基金','样本内拟合'],[])+'<small>使用同一窗口估计权重后逐日合成，横轴为有效日序号，不能视为可交易历史业绩。</small></section>'
+ for(let [n,w] of weights.sort((a,b)=>b[1]-a[1])){let el=document.createElement('div');el.innerHTML='<em>'+pct(w)+'</em><small></small><i style="width:'+100*w+'%"></i>';el.querySelector('small').textContent=n;el.querySelector('i').style.background=n==='现金'?colors[1]:colors[2];$('weights').append(el)}
+ }catch(e){if(ticket===id)$('body').textContent='读取失败，请检查本机服务后重新选择。'}
+}
+render(0)
+</script></html>

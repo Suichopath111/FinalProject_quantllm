@@ -1,0 +1,9 @@
+pandas>=2.1,<4
+tzdata
+numpy>=1.24
+scipy>=1.10
+matplotlib>=3.7
+Markdown>=3.5
+clarabel>=0.9
+playwright>=1.45
+latex2mathml==3.81.1
